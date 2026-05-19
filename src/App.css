@@ -12,19 +12,17 @@ html, body, #root {
 }
 
 body {
-  background: url('/images/fondo.png') center center / cover no-repeat fixed;
   position: relative;
 }
 
-/* ── TOP PROGRESS BAR ── */
-/*.top-bar {
+/* Fixed background on own GPU layer — avoids software compositing from background-attachment:fixed */
+body::before {
+  content: '';
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 60%;
-  height: 3px;
-  background: linear-gradient(to right, #1a6fc4, #4a9fe8);
-  z-index: 100;
+  inset: 0;
+  background: url('/images/fondo.webp') center center / cover no-repeat;
+  z-index: -1;
+  will-change: transform;
 }
 
 /* ── LEFT SILVER PANEL ── */
@@ -130,17 +128,40 @@ main {
   gap: 0;
   cursor: default;
   margin-left: 79px;
+  contain: layout;
+}
+
+/* ── LOGO FRAMES (pre-rendered stack, opacity toggle — no redecode per frame) ── */
+.logo-frames {
+  position: relative;
+  width: 2000px;
+  max-width: 95vw;
 }
 
 .logo-img {
-  width: 2000px;
-  max-width: 95vw;
-  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35));
+  width: 100%;
+  opacity: 0;
+  filter: drop-shadow(0 6px 18px rgba(0,0,0,0.35));
   transition: filter 0.4s ease;
+  will-change: opacity;
 }
 
-.logo-img:hover {
-  filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.5));
+.logo-img:first-child {
+  position: relative;
+}
+
+.logo-img:not(:first-child) {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.logo-img--active {
+  opacity: 1;
+}
+
+.logo-img--active:hover {
+  filter: drop-shadow(0 10px 30px rgba(0,0,0,0.5));
 }
 
 .logo-svg {
@@ -148,8 +169,9 @@ main {
   max-width: 55vw;
 }
 
-/* Reflection */
+/* ── REFLECTION ── */
 .logo-reflection {
+  position: relative;
   width: 440px;
   max-width: 55vw;
   overflow: hidden;
@@ -158,12 +180,20 @@ main {
 }
 
 .logo-reflection img {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   transform: scaleY(-1);
-  opacity: 0.18;
+  opacity: 0;
   filter: blur(2px);
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 100%);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 100%);
+  will-change: opacity;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 100%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 100%);
+}
+
+.logo-reflection img.ref-active {
+  opacity: 0.18;
 }
 
 /* ── BOTTOM LEFT LABEL ── */
@@ -200,6 +230,7 @@ main {
   white-space: nowrap;
   height: 100%;
   align-items: center;
+  will-change: transform;
 }
 
 .bottom-marquee-inner span {

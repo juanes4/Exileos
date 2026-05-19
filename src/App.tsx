@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import './App.css'
 
-const BLINK_FRAMES = [1,2,3,4,5,8,12].map(n => `/images/l${n}.png`)
-const FRAME_MS = 100  // duración de cada frame
+const BLINK_FRAMES = [1,2,3,4,5,8,12,13].map(n => `/images/l${n}.webp`)
+const FRAME_MS = 100
 
 const NAV_LINKS = [
   { text: 'INICIO', italic: true },
@@ -13,19 +13,22 @@ const NAV_LINKS = [
 ]
 
 export default function App() {
-  const [logoSrc, setLogoSrc] = useState(BLINK_FRAMES[0])
+  const [frameIdx, setFrameIdx] = useState(0)
   const [logoFailed, setLogoFailed] = useState(false)
-  const frameRef = useRef(0)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const rafRef = useRef<{ frame: number; last: number; id: number }>({ frame: 0, last: 0, id: 0 })
 
   useEffect(() => {
-    const tick = () => {
-      frameRef.current = (frameRef.current + 1) % BLINK_FRAMES.length
-      setLogoSrc(BLINK_FRAMES[frameRef.current])
-      timerRef.current = setTimeout(tick, FRAME_MS)
+    const s = rafRef.current
+    const tick = (ts: number) => {
+      if (ts - s.last >= FRAME_MS) {
+        s.frame = (s.frame + 1) % BLINK_FRAMES.length
+        setFrameIdx(s.frame)
+        s.last = ts
+      }
+      s.id = requestAnimationFrame(tick)
     }
-    timerRef.current = setTimeout(tick, FRAME_MS)
-    return () => { if (timerRef.current) clearTimeout(timerRef.current) }
+    s.id = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(s.id)
   }, [])
 
   return (
@@ -50,14 +53,28 @@ export default function App() {
         <div className="logo-wrap">
           {!logoFailed ? (
             <>
-              <img
-                className="logo-img"
-                src={logoSrc}
-                alt="Exileos – Écoute tes pensées"
-                onError={() => setLogoFailed(true)}
-              />
+              <div className="logo-frames">
+                {BLINK_FRAMES.map((src, i) => (
+                  <img
+                    key={src}
+                    className={`logo-img${i === frameIdx ? ' logo-img--active' : ''}`}
+                    src={src}
+                    alt={i === 0 ? "Exileos – Écoute tes pensées" : ""}
+                    decoding="async"
+                    onError={i === 0 ? () => setLogoFailed(true) : undefined}
+                  />
+                ))}
+              </div>
               <div className="logo-reflection">
-                <img src={logoSrc} alt="" />
+                {BLINK_FRAMES.map((src, i) => (
+                  <img
+                    key={src}
+                    src={src}
+                    alt=""
+                    decoding="async"
+                    className={i === frameIdx ? 'ref-active' : undefined}
+                  />
+                ))}
               </div>
             </>
           ) : (
@@ -110,7 +127,7 @@ export default function App() {
 
       <div className="bottom-marquee">
         <div className="bottom-marquee-inner">
-          {Array.from({ length: 80 }, (_, i) => (
+          {Array.from({ length: 40 }, (_, i) => (
             <span key={i}>Exileos 2026</span>
           ))}
         </div>
